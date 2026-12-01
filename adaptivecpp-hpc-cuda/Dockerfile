@@ -25,7 +25,7 @@ ARG CLANG_VERSION=21
 
 # THOR toolchain revision, shared across CPU and GPU variants.
 ARG ACPP_REPO=https://github.com/cbyrohl/AdaptiveCpp.git
-ARG ACPP_VERSION=8f86482dea401858be7d84057d0fbf41729925f5
+ARG ACPP_VERSION=cea03000840ab6ba45c4890ebbd8e9d60b906002
 
 # Bring in the full CUDA toolkit for the build only (discarded with this stage)
 COPY --from=cuda-toolkit /usr/local/cuda /usr/local/cuda
