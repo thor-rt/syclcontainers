@@ -4,7 +4,7 @@ Docker containers for SYCL implementations.
 
 The AdaptiveCpp images use Clang 21 and pin the
 [THOR toolchain fork](https://github.com/cbyrohl/AdaptiveCpp) to
-`8f86482dea401858be7d84057d0fbf41729925f5`. The build arguments
+`cea03000840ab6ba45c4890ebbd8e9d60b906002`. The build arguments
 `ACPP_REPO` and `ACPP_VERSION` select the source repository and revision.
 
 For generic OpenMP JIT workloads, set `ACPP_JITOPT_HOST_INLINING_POLICY=llvm`
