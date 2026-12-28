@@ -1,7 +1,7 @@
-# AdaptiveCpp HPC container with BOTH NVIDIA CUDA and AMD ROCm support
+# AdaptiveCpp HPC container with CUDA, ROCm and Intel GPU OpenCL support
 #
-# Dev/CI-only image: it carries both vendor runtime slices and an AdaptiveCpp
-# built with both the CUDA and ROCm backends. CUDA comes from the (~5 GB)
+# Dev/CI-only image: it carries CUDA and ROCm runtime slices and the Intel
+# GPU OpenCL driver. CUDA comes from the (~5 GB)
 # nvidia/cuda devel image; ROCm is installed from AMD's apt repo (only the
 # components needed, like adaptivecpp-hpc-rocm) rather than the ~30 GB
 # rocm/dev *-complete image.
@@ -9,6 +9,7 @@
 # Pick the backend at exec time, e.g.:
 #   apptainer run --nv   --env ACPP_VISIBILITY_MASK=cuda  thor-multigpu.sif ...
 #   apptainer run --rocm --env ACPP_VISIBILITY_MASK=hip   thor-multigpu.sif ...
+#   apptainer run --env 'ACPP_VISIBILITY_MASK=ocl:Graphics.*' thor-multigpu.sif ...
 #
 # Produces: ghcr.io/thor-rt/adaptivecpp-hpc-multigpu:main
 
@@ -22,7 +23,7 @@ ARG CUDA_IMAGE=nvidia/cuda:12.8.1-devel-ubuntu24.04
 FROM ${CUDA_IMAGE} AS cuda-toolkit
 
 # ============================================================
-# Stage 2: Build AdaptiveCpp with BOTH CUDA and ROCm backends
+# Stage 2: Build AdaptiveCpp with CUDA, ROCm and OpenCL backends
 # ============================================================
 FROM ${TOOLCHAIN_IMAGE} AS builder
 
@@ -31,7 +32,7 @@ ARG CLANG_VERSION=21
 
 # THOR toolchain revision, shared across CPU and GPU variants.
 ARG ACPP_REPO=https://github.com/cbyrohl/AdaptiveCpp.git
-ARG ACPP_VERSION=1a7d8fc081b84d045e4ce99c222ac11bf4a7cc87
+ARG ACPP_VERSION=b330c69b0f7e754e5a85a99893b73e8a4280d645
 ARG ROCM_VERSION=7.2.4
 
 # Bring in the CUDA toolkit for the build only (discarded with this stage)
@@ -45,6 +46,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends wget gnupg ca-c
     && printf 'Package: *\nPin: origin repo.radeon.com\nPin-Priority: 600\n' > /etc/apt/preferences.d/rocm-pin-600 \
     && apt-get update \
     && apt-get install -y --no-install-recommends \
+       ocl-icd-opencl-dev \
        rocm-llvm \
        rocm-device-libs \
        hip-dev \
@@ -71,6 +73,7 @@ RUN cmake -S /hipsycl -B /hipsycl/build \
     -DCMAKE_BUILD_TYPE=Release \
     -DWITH_CPU_BACKEND=ON \
     -DWITH_CUDA_BACKEND=ON \
+    -DWITH_OPENCL_BACKEND=ON \
     -DWITH_ROCM_BACKEND=ON \
     -DCUDA_TOOLKIT_ROOT_DIR=/usr/local/cuda \
     -DROCM_PATH=/opt/rocm \
@@ -85,9 +88,9 @@ RUN cmake --build /hipsycl/build --target install
 # ============================================================
 FROM ${RUNTIME_IMAGE}
 
-# The copied HSA runtime also needs the system DRM libraries. [AI-Codex]
+# Install only the Intel GPU ICD to keep OpenMP as the CPU backend. [AI-Codex/GPT-6]
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libdrm2 libdrm-amdgpu1 \
+    libdrm2 libdrm-amdgpu1 ocl-icd-libopencl1 intel-opencl-icd \
     && rm -rf /var/lib/apt/lists/*
 
 # --- Slim CUDA runtime slice (see adaptivecpp-hpc-cuda for rationale) ---
@@ -118,6 +121,11 @@ RUN echo "/usr/local/cuda/lib64" > /etc/ld.so.conf.d/cuda.conf \
 
 # Copy AdaptiveCpp installation
 COPY --from=builder /opt/hipsycl /opt/hipsycl
+
+# Check the OpenCL plugin and JIT tools even on builders without a GPU. [AI-Codex/GPT-6]
+RUN test -s /opt/hipsycl/lib/hipSYCL/librt-backend-ocl.so \
+    && test -s /opt/hipsycl/lib/hipSYCL/bitcode/libkernel-sscp-spirv-full.bc \
+    && test -x /opt/hipsycl/lib/hipSYCL/ext/llvm-spirv/bin/llvm-spirv
 
 # Environment (no fixed ACPP_VISIBILITY_MASK — pick the backend at exec time)
 ENV ROCM_PATH=/opt/rocm

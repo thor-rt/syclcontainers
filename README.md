@@ -4,7 +4,7 @@ Docker containers for SYCL implementations.
 
 The AdaptiveCpp images use Clang 21 and pin the
 [THOR toolchain fork](https://github.com/cbyrohl/AdaptiveCpp) to
-`1a7d8fc081b84d045e4ce99c222ac11bf4a7cc87`. The build arguments
+`b330c69b0f7e754e5a85a99893b73e8a4280d645`. The build arguments
 `ACPP_REPO` and `ACPP_VERSION` select the source repository and revision.
 
 For generic OpenMP JIT workloads, set `ACPP_JITOPT_HOST_INLINING_POLICY=llvm`
@@ -53,10 +53,13 @@ defined once and reused:
 * **adaptivecpp-hpc-rocm**: `adaptivecpp-base` with the AMD HIP backend and a
   minimal ROCm 7.2.4 runtime. AMD's LLVM 22 toolchain supplies the HIP compiler
   and device libraries used with AdaptiveCpp's LLVM 21 generic JIT.
-* **adaptivecpp-hpc-multigpu**: image with **both** the CUDA and ROCm backends
-  and both vendor runtime slices. Pick the backend at exec time via
-  `ACPP_VISIBILITY_MASK` (`cuda` or `hip`). It pulls both vendor toolkits at
-  build time, so it is the largest/slowest CI job.
+* **adaptivecpp-hpc-multigpu** includes CUDA, ROCm and the Intel GPU OpenCL
+  driver. Set `ACPP_VISIBILITY_MASK` to `cuda`, `hip` or `omp` to select
+  CUDA, HIP or OpenMP. For Intel graphics, give the container access to the
+  GPU render device under `/dev/dri` and check the visible devices with
+  `apptainer exec --env 'ACPP_VISIBILITY_MASK=ocl:Graphics.*' thor-multigpu.sif acpp-info`.
+  Use the same mask when running the application. The image does not install
+  a CPU OpenCL driver.
 
 All images (`toolchain`, `runtime`, `base`, `hpc`, `hpc-cuda`, `hpc-rocm`,
 `hpc-multigpu`, `intel-*`) are built and pushed automatically by
