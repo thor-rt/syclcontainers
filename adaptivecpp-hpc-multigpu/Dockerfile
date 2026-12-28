@@ -88,10 +88,26 @@ RUN cmake --build /hipsycl/build --target install
 # ============================================================
 FROM ${RUNTIME_IMAGE}
 
-# Install only the Intel GPU ICD to keep OpenMP as the CPU backend. [AI-Codex/GPT-6]
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    libdrm2 libdrm-amdgpu1 ocl-icd-libopencl1 intel-opencl-icd \
-    && rm -rf /var/lib/apt/lists/*
+# Ubuntu 24.04 ships an Intel GPU driver that misses Arrow Lake. [AI-Codex/GPT-6]
+# Pin the GPU ICD and its matching compiler without installing a CPU ICD.
+ARG NEO_URL=https://github.com/intel/compute-runtime/releases/download/26.44.40734.8
+ARG IGC_URL=https://github.com/intel/intel-graphics-compiler/releases/download/v2.43.9
+RUN mkdir -p /tmp/intel-gpu \
+    && cd /tmp/intel-gpu \
+    && wget -q -O intel-opencl-icd.deb "${NEO_URL}/intel-opencl-icd_26.44.40734.8-0_amd64.deb" \
+    && echo "9d54a23957cb695a9602d389e70d124b3734331a732e7e20074bb6894e221d22  intel-opencl-icd.deb" | sha256sum -c - \
+    && wget -q -O libigdgmm12.deb "${NEO_URL}/libigdgmm12_22.10.2_amd64.deb" \
+    && echo "053fceadb84a1d2f9a30a0d1bc9b16424b3f1a90cc49900fcd80aadcf25c8a4d  libigdgmm12.deb" | sha256sum -c - \
+    && wget -q -O intel-igc-core-2.deb "${IGC_URL}/intel-igc-core-2_2.43.9%2B23453_amd64.deb" \
+    && echo "552916f771d8ec69a04e88f7c5a760f29c9cb2302dbf721ebde2144eae94817f  intel-igc-core-2.deb" | sha256sum -c - \
+    && wget -q -O intel-igc-opencl-2.deb "${IGC_URL}/intel-igc-opencl-2_2.43.9%2B23453_amd64.deb" \
+    && echo "aec09bf2e1f30f6bfb79597a42b3f7d9935c5835c5cfbf863f28ceff48fc88d6  intel-igc-opencl-2.deb" | sha256sum -c - \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends \
+       libdrm2 libdrm-amdgpu1 ocl-icd-libopencl1 ./*.deb \
+    && ldconfig \
+    && cd / \
+    && rm -rf /tmp/intel-gpu /var/lib/apt/lists/*
 
 # --- Slim CUDA runtime slice (see adaptivecpp-hpc-cuda for rationale) ---
 COPY --from=cuda-toolkit /usr/local/cuda/lib64/libcudart*.so* /usr/local/cuda/lib64/
