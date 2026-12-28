@@ -10,7 +10,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     && wget -O- https://apt.repos.intel.com/intel-gpg-keys/GPG-PUB-KEY-INTEL-SW-PRODUCTS.PUB | gpg --dearmor | tee /usr/share/keyrings/oneapi-archive-keyring.gpg > /dev/null \
     && echo "deb [signed-by=/usr/share/keyrings/oneapi-archive-keyring.gpg] https://apt.repos.intel.com/oneapi all main" | tee /etc/apt/sources.list.d/oneAPI.list \
-    && apt-get update \
+    # APT treats extra blank lines in Intel's index as empty packages. Squeeze
+    # them in the verified local copy before APT parses it. [AI-Codex/GPT-6]
+    && apt-get -o APT::Update::Error-Mode=any -o Acquire::GzipIndexes=false \
+        -o APT::Update::Post-Invoke-Success::='set -e; for f in /var/lib/apt/lists/apt.repos.intel.com_oneapi_*_Packages; do cat -s "$f" > "$f.tmp"; mv "$f.tmp" "$f"; done' update \
     && apt-get install -y --no-install-recommends \
     build-essential \
     git \
@@ -22,6 +25,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     python3-pip \
     intel-oneapi-compiler-dpcpp-cpp-2025.0 \
     intel-oneapi-mkl-devel-2025.0 \
+    # Later LLVM and HPC layers need only their own repositories.
+    && mv /etc/apt/sources.list.d/oneAPI.list /etc/apt/sources.list.d/oneAPI.list.disabled \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* \
     && rm -rf /usr/share/doc/* /usr/share/man/* /usr/share/info/* \
