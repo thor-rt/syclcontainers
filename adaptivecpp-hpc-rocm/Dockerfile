@@ -24,7 +24,7 @@ ARG CLANG_VERSION=21
 
 # THOR toolchain revision, shared across CPU and GPU variants.
 ARG ACPP_REPO=https://github.com/cbyrohl/AdaptiveCpp.git
-ARG ACPP_VERSION=1a7d8fc081b84d045e4ce99c222ac11bf4a7cc87
+ARG ACPP_VERSION=b330c69b0f7e754e5a85a99893b73e8a4280d645
 ARG ROCM_VERSION=7.2.4
 
 # Add AMD's ROCm apt repo and install only the build-time components:
