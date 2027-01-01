@@ -19,7 +19,7 @@ ARG CLANG_VERSION=21
 
 # THOR toolchain revision, shared across CPU and GPU variants.
 ARG ACPP_REPO=https://github.com/cbyrohl/AdaptiveCpp.git
-ARG ACPP_VERSION=b330c69b0f7e754e5a85a99893b73e8a4280d645
+ARG ACPP_VERSION=c794b5be727581dabe7dd4c19611aa941d173043
 
 # Clone AdaptiveCpp at the pinned commit (shallow fetch by SHA)
 RUN mkdir /hipsycl \
