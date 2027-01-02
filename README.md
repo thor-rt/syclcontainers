@@ -39,8 +39,10 @@ The AdaptiveCpp images are layered so the LLVM/Clang/CMake and HPC setup is
 defined once and reused:
 
 * **adaptivecpp-toolchain**: shared build environment — Ubuntu 24.04 + LLVM 21
-  (clang/llvm), Kitware CMake, Boost, Ninja. No AdaptiveCpp, no HPC libs. Used
-  as the `builder` stage of every image below.
+  (clang/llvm), CMake 3.31.8, ccache, Boost and Ninja. The build verifies the
+  SHA-256 checksum of the [Kitware release](https://github.com/Kitware/CMake/releases/tag/v3.31.8)
+  before installing it. Downstream images inherit no Kitware APT source.
+  This image serves as the `builder` stage and contains no AdaptiveCpp or HPC libraries.
 * **adaptivecpp-runtime**: `adaptivecpp-toolchain` + HPC libs (HDF5, Open MPI 5,
   GMP, TBB). Used as the final-stage base of every image below. See
   [Open MPI](#open-mpi).

@@ -117,7 +117,7 @@ jobs:
             docker run --rm -v "$GITHUB_WORKSPACE/tests:/tests:ro" "$IMAGE_REF" \
               bash -c "source /opt/intel/oneapi/setvars.sh && /tests/run_tests.sh"
           elif [ "$IMAGE_NAME" = "adaptivecpp-toolchain" ]; then
-            docker run --rm "$IMAGE_REF" bash -c "clang --version && cmake --version"
+            docker run --rm --network=none -i "$IMAGE_REF" bash < tests/test_toolchain.sh
           fi
         env:
           IMAGE_REF: ${{ github.event_name == 'pull_request' && format('{0}:test', matrix.path) || format('{0}/{1}/{2}@{3}', env.REGISTRY, github.repository_owner, matrix.path, steps.push.outputs.digest) }}

@@ -19,10 +19,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 ARG CLANG_VERSION=21
 
 # Install necessary packages and add LLVM repository
-RUN apt-get update && apt-get install -y wget gnupg software-properties-common lsb-release \
-    # --- Add Kitware APT repo for latest CMake (need cmake>=3.29) ---
-    && wget -qO - https://apt.kitware.com/keys/kitware-archive-latest.asc | gpg --dearmor -o /usr/share/keyrings/kitware-archive-keyring.gpg \
-    && echo "deb [signed-by=/usr/share/keyrings/kitware-archive-keyring.gpg] https://apt.kitware.com/ubuntu/ $(lsb_release -cs) main" > /etc/apt/sources.list.d/kitware.list \
+RUN apt-get update && apt-get install -y ca-certificates wget gnupg software-properties-common lsb-release \
     # --- LLVM installation ---
     && wget https://apt.llvm.org/llvm.sh \
     && chmod +x llvm.sh \
@@ -30,9 +27,7 @@ RUN apt-get update && apt-get install -y wget gnupg software-properties-common l
     && apt-get update \
     && apt-get install -y \
     build-essential \
-    # use last version 3 cmake version
-    cmake=3.31.8-0kitware1ubuntu24.04.1 \
-    cmake-data=3.31.8-0kitware1ubuntu24.04.1 \
+    ccache \
     git \
     gdb \
     libstdc++6 \
@@ -59,6 +54,21 @@ RUN apt-get update && apt-get install -y wget gnupg software-properties-common l
     libomp-${CLANG_VERSION}-dev \
     ninja-build \
     && rm -rf /var/lib/apt/lists/*
+
+# Kitware recommends release binaries for CI. Keep its APT source out of
+# downstream images and verify the archive before extraction. [AI-Codex/GPT-6]
+RUN set -eu; \
+    version=3.31.8; \
+    case "$(dpkg --print-architecture)" in \
+        amd64) arch=x86_64; sha=630615d8e98ac33eba7fbe472626dff5c899c85af3c024585ae109166a6909d0 ;; \
+        arm64) arch=aarch64; sha=609735983e3bdf24b6ab379d918458d64196fe72b98226f62dd5e9fe7b2997cc ;; \
+        *) echo "No pinned CMake archive for $(dpkg --print-architecture)" >&2; exit 1 ;; \
+    esac; \
+    wget -nv -O /tmp/cmake.tar.gz "https://github.com/Kitware/CMake/releases/download/v${version}/cmake-${version}-linux-${arch}.tar.gz"; \
+    echo "${sha}  /tmp/cmake.tar.gz" | sha256sum -c -; \
+    tar -xzf /tmp/cmake.tar.gz -C /usr/local --strip-components=1 --no-same-owner; \
+    rm /tmp/cmake.tar.gz; \
+    cmake --version | grep -Fx "cmake version ${version}"
 
 # Set clang and llvm-config binaries to the installed version
 RUN update-alternatives --install /usr/bin/clang clang /usr/bin/clang-${CLANG_VERSION} 100 \
