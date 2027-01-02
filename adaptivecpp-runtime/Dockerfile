@@ -8,7 +8,7 @@
 #   FROM ghcr.io/thor-rt/adaptivecpp-runtime:main
 #   COPY --from=builder /opt/hipsycl /opt/hipsycl
 #
-# Building FROM the toolchain image keeps the LLVM/CMake apt block defined in
+# Building FROM the toolchain image keeps the LLVM/CMake installation defined in
 # exactly one place (adaptivecpp-toolchain).
 #
 # Open MPI 5 and UCX are built from source into /opt/openmpi. Ubuntu 24.04
